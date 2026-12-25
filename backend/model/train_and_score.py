@@ -86,9 +86,17 @@ def train_and_score(
     X = df[features].copy()
     X = X.replace([np.inf, -np.inf], np.nan).fillna(0.0)
 
+    # Drop features with the same value for every user (e.g. all feature_usage metrics when that
+    # table is empty). Otherwise the noise below becomes their only variance, StandardScaler
+    # blows it up to unit variance, and the model learns from pure noise.
+    varying = [c for c in features if np.ptp(X[c].to_numpy(dtype=float)) > 1e-9]
+    if varying:
+        features = varying
+    X_model = X[features].to_numpy(dtype=float)
+
     # Add small noise to reduce overfitting to synthetic patterns (kept from original script).
     np.random.seed(config.random_state)
-    X_noisy = X.to_numpy(dtype=float) + np.random.normal(0, 0.02, X.shape)
+    X_noisy = X_model + np.random.normal(0, 0.02, X_model.shape)
 
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X_noisy)

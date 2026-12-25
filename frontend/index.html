@@ -210,23 +210,25 @@
           }
         }
 
-        // poll job status
+        // poll job status until the job finishes
         useEffect(() => {
           if (!jobId) return;
           let cancelled = false;
+          let timer = null;
           const tick = async () => {
             try {
               const s = await getJson(`/analysis/jobs/${jobId}`);
               if (cancelled) return;
               setJobStatus(s);
+              if (s.status === "succeeded" || s.status === "failed") return;
             } catch (e) {
               if (cancelled) return;
               setUsersError(String(e.message || e));
             }
+            timer = setTimeout(tick, 1000);
           };
           tick();
-          const h = setInterval(tick, 1000);
-          return () => { cancelled = true; clearInterval(h); };
+          return () => { cancelled = true; clearTimeout(timer); };
         }, [jobId]);
 
         async function loadUsers() {
