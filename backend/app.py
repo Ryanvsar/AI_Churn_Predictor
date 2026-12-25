@@ -114,18 +114,7 @@ def _analysis_job_impl(job: JobRecord, payload: RunAnalysisRequest):
         try:
             from backend.explain.shap_explain import compute_shap_for_xgb
 
-            # Recompute scaled X using same scaler stats (we stored scaler only, not X_scaled).
-            # For v1 we approximate: use raw feature values then scale/noise similarly here.
-            import numpy as np
-            from sklearn.preprocessing import StandardScaler
-
-            X = df_scored[features].replace([np.inf, -np.inf], np.nan).fillna(0.0)
-            np.random.seed(model_cfg.random_state)
-            X_noisy = X.to_numpy(dtype=float) + np.random.normal(0, 0.02, X.shape)
-            scaler: StandardScaler = out["scaler"]
-            X_scaled = scaler.transform(X_noisy)
-
-            shap_art = compute_shap_for_xgb(out["model"], X_scaled, features, max_rows=5000)
+            shap_art = compute_shap_for_xgb(out["model"], out["X_scaled"], features, max_rows=5000)
         except Exception:
             shap_art = None
 

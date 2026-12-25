@@ -76,6 +76,7 @@ def train_and_score(
             "supervised": False,
             "model": None,
             "scaler": None,
+            "X_scaled": None,
             "label_stats": {},
         }
 
@@ -87,19 +88,19 @@ def train_and_score(
     X = X.replace([np.inf, -np.inf], np.nan).fillna(0.0)
 
     # Drop features with the same value for every user (e.g. all feature_usage metrics when that
-    # table is empty). Otherwise the noise below becomes their only variance, StandardScaler
-    # blows it up to unit variance, and the model learns from pure noise.
+    # table is empty). They carry no signal, so after the noise below they would be pure noise.
     varying = [c for c in features if np.ptp(X[c].to_numpy(dtype=float)) > 1e-9]
     if varying:
         features = varying
     X_model = X[features].to_numpy(dtype=float)
 
-    # Add small noise to reduce overfitting to synthetic patterns (kept from original script).
-    np.random.seed(config.random_state)
-    X_noisy = X_model + np.random.normal(0, 0.02, X_model.shape)
-
     scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(X_noisy)
+    X_scaled = scaler.fit_transform(X_model)
+
+    # Add small noise to reduce overfitting to synthetic patterns. Applied after scaling so it is
+    # 2% of each feature's standard deviation, whatever the feature's units.
+    np.random.seed(config.random_state)
+    X_scaled = X_scaled + np.random.normal(0, 0.02, X_scaled.shape)
 
     conn = sqlite3.connect(db_path)
     try:
@@ -196,6 +197,7 @@ def train_and_score(
         "model": model,
         "calibrated_model": calibrated,
         "scaler": scaler,
+        "X_scaled": X_scaled,  # model input, same row order as df_scored
         "label_stats": label_stats,
     }
 
