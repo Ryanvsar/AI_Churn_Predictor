@@ -256,7 +256,9 @@ ai-churn-predictor/
       api.py                 Pydantic request/response models
 
   frontend/
-    index.html               React dashboard (single-file build)
+    index.html               Page shell; loads React and Chart.js
+    app.js                   React dashboard (no build step)
+    styles.css               Design tokens and shared component styles
 
   usageSimulation.py         Simulator v1 - 500 users
   usageSimulation2.py        Simulator v2 - 5,000 users
